@@ -26,3 +26,9 @@ units slot in under `models/`, with shared SoC notes under `platforms/`.
 | [qcm6125](platforms/qcm6125/) | Qualcomm QCM6125 (Snapdragon), Android 13, Microntek/HCT stack |
 
 *Everything here is for a unit the author owns, for interoperability and security research. Flashing can brick a device — at your own risk.*
+
+## License
+
+The original analysis, documentation and tooling here are released under the [MIT License](LICENSE).
+The license does not cover any vendor firmware, apps or tools, which are not included in this
+repository and remain the property of their respective owners.
