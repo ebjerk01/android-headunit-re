@@ -24,10 +24,20 @@ families; the method-name prefix is the family. Rough family sizes (of 1893 nati
 `Golf 91`, `Ford 79`, `Gm 46`, `Honda 40`, `Toyota 35`, `Mzd 33`, `Psa 28`, `Hyundai 23`,
 `Chrysler 23`, `Touareg 12`, `Cc 11`, … The `Rzc` infix denotes the "Raise" CAN-box protocol.
 
-A VW car on the Raise VW box uses the **`Golf`/`Cc`** families (native `CCanGolfBase` /
-`CCanGolfWc` / `CCanVwWc`).
+The first bytes of `Can_Com_Para.bin` are the CAN type and subtype, and `CCanHanler::Start()` in
+`libcan50.so` picks the native decoder from them:
 
-## VW/Golf accessor surface (example of a full decode family)
+| CAN type | Menu name | Native decoder |
+|---|---|---|
+| 1 | Volkswagen (PQ platform: Golf 6, Passat, Tiguan, Superb) | `CCanVolkswagen` |
+| 2 | VW (MQB System) | `CCanGolfBase` |
+| 142, 143 | "WC" boxes | `CCanGolfWc`, `CCanVwWc` |
+
+So a PQ-platform VW on the Raise box (type 1, subtype 0) runs **`CCanVolkswagen`**, not the
+`Golf` family below, which is for type 2. The `Cc` family is Great Wall (Haval/Wingle), not the
+VW Passat CC.
+
+## VW/Golf accessor surface (CAN type 2, example of a full decode family)
 Each `Golf*Get*` native call fills one or more `CanDataInfo$Golf*` structs:
 
 | Accessor | Struct(s) | Signal group |
@@ -73,8 +83,10 @@ su -c 'am startservice -n com.ts.MainUI/com.ts.can.CanDataLogService'   # backgr
 # tap Receive on the floating window (or: input tap <x> <y>), exercise inputs, tap Save
 adb pull /storage/emulated/0/TsCarInfo/CanData.txt
 ```
-Pairs raw frames with the decode dictionary above. (Starting the service is harmless; binding
-`CarInfoService` from a *foreground* app can crash the launcher, so prefer the service route.)
+Pairs raw frames with the decode dictionary above. (An earlier
+version of this page said that binding `CarInfoService` from a *foreground* app can crash the
+launcher. A saved log from a live unit doesn't bear that out: an app that binds it stayed in
+front for a minute, until it was stopped by hand.)
 
 ## Notes confirmed on a live unit
 - The vendor DSP serial channel uses the `0x8A 0xA8` sync framing (seen on `/dev/ttyMT3`).

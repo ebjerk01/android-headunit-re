@@ -5,7 +5,7 @@ How Android talks to the MCU / CAN box over the internal serial link, reversed f
 
 ## The two native libraries
 - **`libts50xhw.so`** (~330 KB) — the **MCU/serial hardware layer**. JNI backing for the
-  Java class `com.yyw.ts70xhw.Mcu`. Opens `/dev/ttyMT*`, owns the UART, and builds/sends
+  Java class `com.yyw.ts70xhw.Mcu`. Opens `/dev/ttyMT2` at 38400 baud (8N1), owns the UART, and builds/sends
   MCU frames. Named functions include `c_uartopen/uartread/uartsend/uartsetspeed`,
   `c_SendCanMsg`, `c_SendCan360Msg`, `c_SendCanMsgConfig`, `c_SendBeep`, `c_SendClock`,
   `c_SendDisp`, `c_McuModuleInit`, `GetMcuId/Type/Ver`. Log tag `_YYW_`.
@@ -42,7 +42,7 @@ path, distinct from the MCU/CAN channel.
 
 ## Decoded data model (`libcan50.so`)
 `libcan50.so` exposes a large family of **`GolfGet*` JNI accessors** (1200+ symbols) over a
-global decoded state struct — a far richer VW model than the `int[72]` summary: AC, seats,
+global decoded state struct — a far richer VW model than the `CarInfoService` summary: AC, seats,
 driver-assist, ESC, lights, MFD, tyres, amplifier, electric consumption, driving data
 (long-term / since-refuel / since-start), range, driving mode, mirror/wiper, language,
 meter settings, and more.
@@ -58,6 +58,11 @@ The decode side is a C++ class hierarchy, one class per vehicle/box (`CCanGmSb`,
 `HandleCanCmd`/`DealCanData` ingest plus many `Deal_*` field decoders. A `Deal_*` writes the
 decoded struct (and sets the `Update`/`UpdateOnce` dirty-bits) that the `GolfGet*` accessors
 later read out to Java.
+
+Which class runs depends on the CAN type in the settings. The table and the decode dictionary
+below are **`CCanGolfBase`: type 2, VW MQB**. A PQ-platform VW on the Raise box is type 1 and
+runs `CCanVolkswagen`, which has its own sub-commands and byte layouts (see
+[can-java-model.md](can-java-model.md#vehicle-profile)), so don't use this table for it.
 
 `CCanGolfBase::HandleCanCmd(frame)` switches on a **sub-command byte** (`frame[1]`), with
 `frame[2]` a param/count and `frame[3..]` the payload:
@@ -90,7 +95,7 @@ Every `Deal_*` has the same shape: set the dirty-bits, then write field(s) at fi
 offsets. Tabulating each one's byte math (and the richer `CCanGolfWc`/`CCanVwWc` page
 decoders) is the remaining mechanical work.
 
-## Signal decode dictionary (sample)
+## Signal decode dictionary (sample, `CCanGolfBase`)
 Each `Deal_*` sets its dirty-bits then unpacks the payload (`frame[3..]`):
 
 - **Speed** (0x16): `u16_le(p[0],p[1]) >> 4`.

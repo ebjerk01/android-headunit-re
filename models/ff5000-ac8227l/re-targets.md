@@ -20,7 +20,7 @@ Ghidra), APK/DEX in an Android decompiler (e.g. JADX/JEB). All read-only.
 
 ## Tier 1 — core of the platform
 1. **`libcan50.so`** (native, inside `com.ts.MainUI`). The MCU/CAN serial protocol over
-   `/dev/ttyMT0`/`ttyMT3` and the per-vehicle/box decoders — the key to reading or
+   `/dev/ttyMT2` (38400 baud) and the per-vehicle/box decoders — the key to reading or
    emulating the CAN box. With root now freely available, capture the live serial bytes
    too and reverse the wire protocol directly, cross-checking the static decode.
 

@@ -6,12 +6,13 @@ use to read it or to transmit onto the car's CAN box. Derived from decompiling t
 
 ## Data path
 ```
-car bus  ->  CAN box (VW-RZ, decodes the bus)  ->  serial (/dev/ttyMT0, /dev/ttyMT3)
+car bus  ->  CAN box (VW-RZ, decodes the bus)  ->  serial (/dev/ttyMT2)
          ->  libcan50.so (native, inside com.ts.MainUI)  ->  screens & services
 ```
 The head unit never sees raw CAN. It sees whatever the box forwards, in the box's own
 protocol. `libcan50.so` contains decoders for hundreds of vehicles/boxes. On this build
-the MCU/serial link is `/dev/ttyMT0` and `/dev/ttyMT3` (both world-readable/writable).
+the MCU/CAN link is `/dev/ttyMT2` at 38400 baud, held by MainUI. `/dev/ttyMT0` and `/dev/ttyMT3`
+are the world-readable/writable ones; `ttyMT3` is the DSP.
 
 ## `CarInfoService` — exported and unprotected
 `com.ts.can.carinfo.CarInfoService` (descriptor `com.ts.can.carinfo.ICarInfoService`) in
@@ -22,7 +23,7 @@ Read transactions:
 
 | Code | Method | Returns |
 |---|---|---|
-| 6 | `requestCarBaseInfo()` | `int[72]`: speed, rpm, water temp, tyres, consumption, range, distance, battery V, lights, brakes, gear, belts, VIN (idx 42–58), doors (61–66), outside temp (67), oil temp (68), locks, warnings |
+| 6 | `requestCarBaseInfo()` | `int[69]` or `int[72]`, depending on the build: speed, rpm, water temp, tyres, consumption, range, distance, battery V, lights, brakes, gear, belts, VIN (idx 42–58), doors (61–66), outside temp (67), oil temp (68), locks, warnings |
 | 4 | `requestCarDoorInfo()` | Doors, boot, bonnet |
 | 1 | `requestCarAirInfo(String)` | One climate value by name (PWR, fgAC, nLeftTemp, nWindValue, ~60 more) |
 | 2, 3 | `requestCarAirLtTemp/RtTemp()` | Climate temperatures as text |
@@ -50,8 +51,8 @@ so reading it needs root, a modified `MainUI`, or the raw log below.
 CAN box, with a filter and "save" to a file under internal storage (`TsCarInfo/CanData.txt`).
 It is opened from the factory menu (Settings → the equipment/factory screen → factory-code
 entry handled by `MainSet.DealFactorySec`) with a specific code. This dumps the box's
-protocol (not raw CAN) and is the way to map what the box forwards that the `int[72]`
-summary omits.
+protocol (not raw CAN) and is the way to map what the box forwards that the summary
+omits.
 
 Note: the same factory-code handler dispatches many codes that do very different things —
 enumerate them from the decompiled handler before entering any.
@@ -67,3 +68,7 @@ outside temp, trip data) with no extra hardware; an ELM327 on the OBD port answe
 PIDs and fault codes on request. Whether live engine values (speed, rpm, coolant) actually
 come through `CarInfoService` depends on the specific car/box pairing — on some it does,
 on others those fields stay zero and you need the OBD dongle.
+
+Even where they come through they can be old. In the code for a PQ-platform VW (`CCanVolkswagen`),
+MainUI asks the box for speed, rpm, range, battery and fuel only while its own Car Info screen is
+in front, and `CarInfoService` repeats the last answer. Not yet checked on a car.
